@@ -37,7 +37,7 @@ def sparse_Y(b):
     Y = []
     for i in range(K):
         y = i * (b - 1) // (K - 1)
-        if y not in Y:
+        if len(Y) == 0 or y != Y[-1]:
             Y.append(y)
     return Y
 
@@ -98,14 +98,24 @@ def kappa_lab(a, b, c, N=count_iter):
     return best, best_p2
 
 def measure(func, a, b, c):
-    start = time.time()
-    func(a, b, c)
-    return time.time() - start
+    best = None
+    for i in range(3):
+        start = time.time()
+        func(a, b, c)
+        t = time.time() - start
+        if best is None or t < best:
+            best = t
+        if t > 1:
+            break
+    return best
 
-def save_plot(name, xs, lines, xlabel, ylabel, logx, logy):
-    plt.figure()
+def save_plot(name, xs, lines, xlabel, ylabel, logx, logy, bars=False):
+    plt.figure(figsize=(7, 4.5))
     for label, ys in lines:
-        plt.plot(xs, ys, "o-", label=label)
+        if bars:
+            plt.bar(xs, ys, label=label)
+        else:
+            plt.plot(xs, ys, "o-", label=label)
     if logx:
         plt.xscale("log")
     if logy:
@@ -113,8 +123,9 @@ def save_plot(name, xs, lines, xlabel, ylabel, logx, logy):
     plt.xlabel(xlabel)
     plt.ylabel(ylabel)
     plt.legend()
-    plt.grid()
-    plt.savefig(name)
+    plt.grid(alpha=0.4)
+    plt.tight_layout()
+    plt.savefig(name, dpi=150)
 
 print("6.1. Проверочная таблица")
 for a, b, c in [(2, 7, 4), (2, 7, 3), (3, 11, 1), (0, 7, 0), (0, 7, 1)]:
@@ -192,8 +203,8 @@ for b in range(2, 51):
 print("точек:", sum(hist), "N = 0:", hist[0], "N >= 2:", sum(hist[2:]))
 print("максимум kappa_lab:", best_kappa, "в точке", best_point)
 print("kappa_lab(0, 7, 3) =", kappa_lab(0, 7, 3)[0])
-save_plot("fig_hist_N.png", range(51), [("число точек", hist)], "N(a, b, c)", "число точек", False, True)
-save_plot("fig_frac_dN.png", range(2, 51), [("доля", fractions)], "b", "доля точек с dN != 0", False, False)
+save_plot("fig_hist_N.png", range(51), [("число точек", hist)], "N(a, b, c)", "число точек", False, True, True)
+save_plot("fig_frac_dN.png", range(2, 51), [("доля точек с ΔN ≠ 0", fractions)], "b", "доля точек с ΔN ≠ 0", False, False)
 
 print("8.3.1. Совпадение разреженных реализаций")
 ok = True
@@ -225,7 +236,7 @@ print("naive:", t_naive)
 print("fastpow:", t_fast)
 print("iter:", t_iter)
 lines = [("count_sp_naive", t_naive), ("count_sp_fastpow", t_fast), ("count_sp_iter", t_iter)]
-save_plot("fig_timing_sparse.png", big, lines, "b", "время, с", True, True)
+save_plot("fig_timing_sparse.png", big, lines, "b", "время, с (выше 60 с оценка)", True, True)
 
 print("8.3.3. kappa_lab разреженной модели")
 for b in [10**6, 10**9, 10**12]:
